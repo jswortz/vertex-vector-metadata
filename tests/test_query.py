@@ -432,6 +432,87 @@ class TestQueryReturnMetadata:
         assert "chunk_index" in out
         assert "768" in out
 
+    @patch("query.embed_query")
+    def test_returned_neighbor_carries_metadata(self, mock_embed, fake_embedding):
+        """Verify the mock mirrors the real SDK: restricts and numeric_restricts
+        are populated on each MatchNeighbor when return_full_datapoint=True."""
+        mock_embed.return_value = fake_embedding
+
+        restricts = [
+            _make_restrict("source_file", ["acme_auth_api.md"]),
+            _make_restrict("category", ["api-reference"]),
+            _make_restrict("entity", ["OAuth 2.0", "JWT"]),
+        ]
+        numeric_restricts = [
+            _make_numeric_restrict("chunk_index", 0),
+            _make_numeric_restrict("char_offset", 0),
+            _make_numeric_restrict("total_chunks", 4),
+        ]
+        neighbor = _make_neighbor(
+            "acme_auth_api_chunk_0",
+            0.85,
+            restricts=restricts,
+            numeric_restricts=numeric_restricts,
+            feature_vector=[0.1] * 768,
+        )
+        endpoint = MagicMock()
+        endpoint.find_neighbors.return_value = [[neighbor]]
+
+        query_return_metadata(endpoint, "test query")
+
+        result = endpoint.find_neighbors.return_value[0][0]
+
+        assert result.id == "acme_auth_api_chunk_0"
+        assert result.distance == 0.85
+
+        assert len(result.restricts) == 3
+        assert result.restricts[0].name == "source_file"
+        assert result.restricts[0].allow_tokens == ["acme_auth_api.md"]
+        assert result.restricts[1].name == "category"
+        assert result.restricts[1].allow_tokens == ["api-reference"]
+        assert result.restricts[2].name == "entity"
+        assert result.restricts[2].allow_tokens == ["OAuth 2.0", "JWT"]
+
+        assert len(result.numeric_restricts) == 3
+        assert result.numeric_restricts[0].name == "chunk_index"
+        assert result.numeric_restricts[0].value_int == 0
+        assert result.numeric_restricts[1].name == "char_offset"
+        assert result.numeric_restricts[1].value_int == 0
+        assert result.numeric_restricts[2].name == "total_chunks"
+        assert result.numeric_restricts[2].value_int == 4
+
+        assert len(result.feature_vector) == 768
+
+    @patch("query.embed_query")
+    def test_multiple_results_with_metadata(self, mock_embed, fake_embedding, capsys):
+        """Verify multiple neighbors each carry their own metadata."""
+        mock_embed.return_value = fake_embedding
+
+        n1 = _make_neighbor(
+            "acme_auth_api_chunk_0",
+            0.85,
+            restricts=[_make_restrict("category", ["api-reference"])],
+            numeric_restricts=[_make_numeric_restrict("chunk_index", 0)],
+        )
+        n2 = _make_neighbor(
+            "acme_troubleshooting_chunk_1",
+            0.72,
+            restricts=[_make_restrict("category", ["troubleshooting"])],
+            numeric_restricts=[_make_numeric_restrict("chunk_index", 1)],
+        )
+        endpoint = MagicMock()
+        endpoint.find_neighbors.return_value = [[n1, n2]]
+
+        query_return_metadata(endpoint, "test query")
+
+        out = capsys.readouterr().out
+        assert "Result 1" in out
+        assert "Result 2" in out
+        assert "api-reference" in out
+        assert "troubleshooting" in out
+        assert "acme_auth_api_chunk_0" in out
+        assert "acme_troubleshooting_chunk_1" in out
+
 
 # ---------------------------------------------------------------------------
 # run_demo_queries
