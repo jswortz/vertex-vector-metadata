@@ -28,10 +28,8 @@ def get_or_create_psc_endpoint() -> aiplatform.MatchingEngineIndexEndpoint:
     print(f"Creating PSC endpoint '{PSC_ENDPOINT_DISPLAY_NAME}'...")
     endpoint = aiplatform.MatchingEngineIndexEndpoint.create(
         display_name=PSC_ENDPOINT_DISPLAY_NAME,
-        private_service_connect_config={
-            "enable_private_service_connect": True,
-            "project_allowlist": [PROJECT_ID],
-        },
+        enable_private_service_connect=True,
+        project_allowlist=[PROJECT_ID],
     )
     print(f"PSC endpoint created: {endpoint.resource_name}")
     return endpoint

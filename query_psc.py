@@ -1,10 +1,16 @@
 """Step 5b: Query Vector Search via Private Service Connect."""
 
 import json
+import subprocess
 import sys
 
+import grpc
 import vertexai
 from google.cloud import aiplatform, storage
+from google.cloud.aiplatform.matching_engine._protos import (
+    match_service_pb2,
+    match_service_pb2_grpc,
+)
 from google.cloud.aiplatform.matching_engine.matching_engine_index_endpoint import (
     Namespace,
 )
@@ -36,6 +42,31 @@ def get_psc_endpoint() -> aiplatform.MatchingEngineIndexEndpoint:
             f"No PSC endpoint found with name '{PSC_ENDPOINT_DISPLAY_NAME}'. Run deploy_index_psc.py first."
         )
     return aiplatform.MatchingEngineIndexEndpoint(endpoints[0].resource_name)
+
+
+def discover_psc_ip(endpoint) -> str:
+    """Find the PSC forwarding rule IP for this endpoint's service attachment."""
+    for d in endpoint.deployed_indexes:
+        if d.id == PSC_DEPLOYED_INDEX_ID and d.private_endpoints:
+            sa = d.private_endpoints.service_attachment
+            if sa:
+                result = subprocess.run(
+                    [
+                        "gcloud",
+                        "compute",
+                        "forwarding-rules",
+                        "list",
+                        f"--project={PROJECT_ID}",
+                        f"--filter=target~{sa.split('/')[-1]}",
+                        "--format=value(IPAddress)",
+                    ],
+                    capture_output=True,
+                    text=True,
+                )
+                ip = result.stdout.strip()
+                if ip:
+                    return ip
+    raise RuntimeError("Could not discover PSC IP. Create a forwarding rule to the service attachment.")
 
 
 def embed_query(text: str) -> list[float]:
@@ -76,11 +107,10 @@ def print_results(results, chunk_lookup: dict, query_text: str, mode: str):
 def query_psc_semantic(endpoint, query_text: str, chunk_lookup: dict):
     """Pure semantic search via PSC — no metadata filters."""
     query_embedding = embed_query(query_text)
-    results = endpoint.find_neighbors(
+    results = endpoint.match(
         deployed_index_id=PSC_DEPLOYED_INDEX_ID,
         queries=[query_embedding],
         num_neighbors=5,
-        psc_network=PSC_NETWORK,
     )
     print_results(results, chunk_lookup, query_text, "PSC — Pure Semantic (no filters)")
 
@@ -103,48 +133,56 @@ def query_psc_with_token_filter(
         filters.append(Namespace("entity", allow_tokens=[entity]))
         filter_desc.append(f"entity={entity}")
 
-    results = endpoint.find_neighbors(
+    results = endpoint.match(
         deployed_index_id=PSC_DEPLOYED_INDEX_ID,
         queries=[query_embedding],
         num_neighbors=5,
         filter=filters,
-        psc_network=PSC_NETWORK,
     )
     print_results(results, chunk_lookup, query_text, f"PSC — Semantic + Token Filter ({', '.join(filter_desc)})")
 
 
 def query_psc_return_metadata(endpoint, query_text: str):
-    """Retrieve metadata directly from SDK response via PSC.
+    """Retrieve metadata via direct gRPC to the PSC data plane.
 
-    Uses return_full_datapoint=True so that restricts and numeric_restricts
-    come back on each MatchNeighbor — no external lookup table needed.
+    The SDK's find_neighbors delegates to .match() for PSC endpoints, which
+    does not support return_full_datapoint. Instead we call the data plane
+    gRPC Match RPC directly with embedding_enabled=True, which returns
+    restricts, numeric_restricts, and the full embedding vector.
     """
     query_embedding = embed_query(query_text)
 
-    results = endpoint.find_neighbors(
+    ip = endpoint._private_service_connect_ip_address
+    channel = grpc.insecure_channel(f"{ip}:10000")
+    stub = match_service_pb2_grpc.MatchServiceStub(channel)
+
+    match_req = match_service_pb2.MatchRequest(
         deployed_index_id=PSC_DEPLOYED_INDEX_ID,
-        queries=[query_embedding],
+        float_val=query_embedding,
         num_neighbors=5,
-        return_full_datapoint=True,
-        psc_network=PSC_NETWORK,
+        embedding_enabled=True,
     )
+    response = stub.Match(match_req)
 
     print(f"\n{'=' * 70}")
     print(f'Query: "{query_text}"')
-    print("Mode: PSC — SDK Metadata Retrieval (return_full_datapoint=True)")
+    print("Mode: PSC — Data Plane Metadata Retrieval (embedding_enabled=True)")
     print(f"{'=' * 70}")
 
-    for i, neighbor in enumerate(results[0]):
-        print(f"\n--- Result {i + 1} (score: {neighbor.distance:.4f}) ---")
-        print(f"  Chunk ID: {neighbor.id}")
+    neighbor_map = {n.id: n.distance for n in response.neighbor}
 
-        for ns in neighbor.restricts:
-            print(f"  [restrict]         {ns.name}: {ns.allow_tokens}")
+    for i, emb in enumerate(response.embeddings):
+        distance = neighbor_map.get(emb.id, 0.0)
+        print(f"\n--- Result {i + 1} (score: {distance:.4f}) ---")
+        print(f"  Chunk ID: {emb.id}")
 
-        for ns in neighbor.numeric_restricts:
-            print(f"  [numeric_restrict] {ns.name}: {ns.value_int}")
+        for r in emb.restricts:
+            print(f"  [restrict]         {r.name}: {list(r.allow_tokens)}")
 
-        print(f"  Embedding dims: {len(neighbor.feature_vector)}")
+        for nr in emb.numeric_restricts:
+            print(f"  [numeric_restrict] {nr.name}: {nr.value_int}")
+
+        print(f"  Embedding dims: {len(emb.float_val)}")
 
 
 def run_psc_demo_queries(endpoint, chunk_lookup: dict):
@@ -166,7 +204,7 @@ def run_psc_demo_queries(endpoint, chunk_lookup: dict):
     )
 
     print("\n" + "#" * 70)
-    print("# PSC DEMO 3: Metadata Retrieval via PSC (return_full_datapoint=True)")
+    print("# PSC DEMO 3: Metadata Retrieval via PSC (embedding_enabled=True)")
     print("#" * 70)
     query_psc_return_metadata(endpoint, "How do I handle rate limits?")
 
@@ -188,6 +226,10 @@ def main():
     print("\nConnecting to PSC endpoint...")
     endpoint = get_psc_endpoint()
     print(f"Endpoint: {endpoint.resource_name}")
+
+    psc_ip = discover_psc_ip(endpoint)
+    print(f"PSC IP: {psc_ip}")
+    endpoint._private_service_connect_ip_address = psc_ip
 
     if len(sys.argv) > 1 and sys.argv[1] == "--interactive":
         print("\nInteractive mode (PSC). Type a query or 'quit' to exit.")
