@@ -1,4 +1,4 @@
-.PHONY: upload embed index deploy query pipeline clean test lint fmt
+.PHONY: upload embed index deploy query pipeline deploy-psc query-psc clean test lint fmt
 
 upload:
 	uv run --no-project python upload_docs.py
@@ -17,6 +17,12 @@ query:
 
 pipeline: upload embed index deploy
 	@echo "Pipeline complete. Run 'make query' to search."
+
+deploy-psc:
+	uv run --no-project python deploy_index_psc.py
+
+query-psc:
+	uv run --no-project python query_psc.py
 
 clean:
 	@echo "Use cleanup.py to tear down GCP resources"

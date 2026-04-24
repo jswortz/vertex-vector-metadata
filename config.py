@@ -10,6 +10,11 @@ INDEX_DISPLAY_NAME = "doc-metadata-index"
 ENDPOINT_DISPLAY_NAME = "doc-metadata-endpoint"
 DEPLOYED_INDEX_ID = "doc_metadata_v1"
 
+PSC_ENDPOINT_DISPLAY_NAME = "doc-metadata-endpoint-psc"
+PSC_DEPLOYED_INDEX_ID = "doc_metadata_psc_v1"
+PROJECT_NUMBER = "679926387543"
+PSC_NETWORK = f"projects/{PROJECT_NUMBER}/global/networks/default"
+
 GCS_DOCUMENTS_PREFIX = "documents/"
 GCS_EMBEDDINGS_PREFIX = "embeddings/"
 GCS_CHUNKS_PREFIX = "chunks/"
