@@ -259,6 +259,18 @@ gcloud compute forwarding-rules create psc-vector-search-fwd \
 
 `query_psc.py` auto-discovers the PSC IP by looking up forwarding rules targeting the endpoint's service attachment.
 
+#### Security Note: Why `grpc.insecure_channel` Is Safe Here
+
+The name `grpc.insecure_channel` is misleading in this context — the connection is private and secure at the network level:
+
+- **No TLS on the wire, but traffic never leaves your VPC.** The gRPC call goes from your VM through the VPC's internal network to the PSC forwarding rule IP, through the PSC service attachment tunnel, to Google's Vector Search data plane. The entire path is private — no internet-routable traffic is involved.
+
+- **PSC's security model is network-level, not transport-level.** The service attachment only accepts connections from projects in the `project_allowlist` (set during endpoint creation). Only your VPC can reach the PSC IP.
+
+- **This is exactly how the SDK itself works.** The SDK uses the same `grpc.insecure_channel` on port 10000 internally for all PSC/private endpoint calls (see `matching_engine_index_endpoint.py:846`). Our workaround uses the identical transport mechanism — we just construct the `MatchRequest` proto differently (with `embedding_enabled=True` instead of the SDK's default).
+
+- **The forwarding rule connection is explicitly accepted.** The forwarding rule's `pscConnectionStatus: ACCEPTED` confirms Google's side has authorized the connection from your project.
+
 ### Interactive Mode
 
 ```bash
