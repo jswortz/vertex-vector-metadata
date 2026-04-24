@@ -2,7 +2,7 @@
 
 End-to-end demo showing how to ingest documents into Vertex AI Vector Search with rich metadata, then retrieve them using semantic search combined with metadata filters.
 
-![Architecture](screenshots/00_architecture.png)
+![Architecture](diagrams/architecture_diagram.png)
 
 ## What This Demonstrates
 
