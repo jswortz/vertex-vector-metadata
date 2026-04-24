@@ -1,4 +1,27 @@
-"""Step 5b: Query Vector Search via Private Service Connect."""
+"""Step 5b: Query Vector Search via Private Service Connect.
+
+SDK Limitation & gRPC Workaround
+---------------------------------
+The Python SDK's ``find_neighbors(return_full_datapoint=True)`` only works
+for **public** endpoints.  For PSC endpoints the SDK silently delegates to
+the gRPC ``.match()`` method, which has no ``return_full_datapoint``
+parameter — so ``restricts``, ``numeric_restricts``, and ``feature_vector``
+all come back as ``None``.
+
+Workaround (used in ``query_psc_return_metadata``):
+  1. Open a raw ``grpc.insecure_channel`` to the PSC data-plane IP on
+     port 10000.
+  2. Build a ``MatchRequest`` with ``embedding_enabled=True``.
+  3. Call ``stub.Match(request)`` directly.
+  4. The response carries *two* parallel lists:
+     - ``response.neighbor``   — id + distance (same as the SDK returns)
+     - ``response.embeddings`` — id + restricts + numeric_restricts +
+       float_val (the full datapoint metadata & vector)
+  5. Join the two lists on ``id`` to get distance + metadata together.
+
+The proto types live in the SDK's private module:
+  ``google.cloud.aiplatform.matching_engine._protos.match_service_pb2``
+"""
 
 import json
 import subprocess
@@ -145,10 +168,29 @@ def query_psc_with_token_filter(
 def query_psc_return_metadata(endpoint, query_text: str):
     """Retrieve metadata via direct gRPC to the PSC data plane.
 
-    The SDK's find_neighbors delegates to .match() for PSC endpoints, which
-    does not support return_full_datapoint. Instead we call the data plane
-    gRPC Match RPC directly with embedding_enabled=True, which returns
-    restricts, numeric_restricts, and the full embedding vector.
+    Why not ``find_neighbors(return_full_datapoint=True)``?
+    -------------------------------------------------------
+    For PSC endpoints the SDK delegates ``find_neighbors`` → ``.match()``,
+    and ``.match()`` has no ``return_full_datapoint`` parameter.  As a
+    result, ``neighbor.restricts`` / ``neighbor.numeric_restricts`` /
+    ``neighbor.feature_vector`` are all ``None``.
+
+    Workaround
+    ----------
+    Call the data-plane ``Match`` gRPC RPC directly on the PSC IP
+    (port 10000) with ``embedding_enabled=True``.  The response splits
+    results into two parallel lists:
+
+    * ``response.neighbor``   — ``[{id, distance}, ...]``
+    * ``response.embeddings`` — ``[{id, restricts, numeric_restricts,
+      float_val}, ...]``
+
+    We join them on ``id`` to reconstruct distance + full metadata.
+
+    Proto source
+    ------------
+    ``google.cloud.aiplatform.matching_engine._protos.match_service_pb2``
+    (ships with ``google-cloud-aiplatform>=1.60``).
     """
     query_embedding = embed_query(query_text)
 

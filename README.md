@@ -163,6 +163,102 @@ This means you can store all your chunk metadata as Vector Search `restricts`/`n
 
 ![SDK Metadata Retrieval](screenshots/04_sdk_metadata_retrieval.png)
 
+### Step 4b–5b: Private Service Connect (PSC) Deployment
+
+For private network access, you can deploy the same index behind a PSC endpoint:
+
+```bash
+make deploy-psc   # Create PSC endpoint + deploy index (~15-30 min)
+make query-psc    # Run PSC demo queries
+```
+
+#### SDK Limitation: Metadata Retrieval via PSC
+
+**`find_neighbors(return_full_datapoint=True)` does not work for PSC endpoints.**
+
+The Python SDK silently delegates `find_neighbors()` to the gRPC `.match()` method for all private/PSC endpoints. The `.match()` proto has no `return_full_datapoint` field, so `neighbor.restricts`, `neighbor.numeric_restricts`, and `neighbor.feature_vector` all come back as `None`.
+
+#### gRPC Data Plane Workaround
+
+To retrieve metadata behind PSC, bypass the SDK and call the data-plane gRPC `Match` RPC directly with `embedding_enabled=True`:
+
+```python
+import grpc
+from google.cloud.aiplatform.matching_engine._protos import (
+    match_service_pb2,
+    match_service_pb2_grpc,
+)
+
+# Connect directly to the PSC data-plane IP (port 10000)
+channel = grpc.insecure_channel("10.128.0.98:10000")
+stub = match_service_pb2_grpc.MatchServiceStub(channel)
+
+# Build request with embedding_enabled=True (the key flag)
+match_req = match_service_pb2.MatchRequest(
+    deployed_index_id="doc_metadata_psc_v1",
+    float_val=query_embedding,      # list[float], 768 dims
+    num_neighbors=5,
+    embedding_enabled=True,         # THIS returns metadata
+)
+
+response = stub.Match(match_req)
+
+# Response has TWO parallel lists — join on id:
+#   response.neighbor    → [{id, distance}, ...]
+#   response.embeddings  → [{id, restricts, numeric_restricts, float_val}, ...]
+
+neighbor_distances = {n.id: n.distance for n in response.neighbor}
+
+for emb in response.embeddings:
+    print(emb.id)                              # "acme_auth_api_chunk_0"
+    print(neighbor_distances[emb.id])          # 0.6687
+
+    for r in emb.restricts:
+        print(r.name, list(r.allow_tokens))    # "category" ["api-reference"]
+
+    for nr in emb.numeric_restricts:
+        print(nr.name, nr.value_int)           # "chunk_index" 0
+
+    print(len(emb.float_val))                  # 768
+```
+
+**Key differences from the public endpoint path:**
+
+| | Public Endpoint | PSC Endpoint (workaround) |
+|---|---|---|
+| API | `find_neighbors()` REST | `stub.Match()` gRPC on PSC IP |
+| Flag | `return_full_datapoint=True` | `embedding_enabled=True` |
+| Metadata location | `neighbor.restricts` | `response.embeddings[i].restricts` |
+| Distance location | `neighbor.distance` | `response.neighbor[i].distance` |
+| Proto source | SDK REST client | `aiplatform.matching_engine._protos.match_service_pb2` |
+
+#### PSC Infrastructure Setup
+
+The PSC endpoint requires a forwarding rule connecting your VPC to the service attachment:
+
+```bash
+# 1. Create the PSC endpoint (deploy_index_psc.py handles this)
+make deploy-psc
+
+# 2. Get the service attachment from the deployed index
+gcloud ai index-endpoints describe ENDPOINT_ID \
+  --project=PROJECT_ID --region=us-central1 \
+  --format="value(deployedIndexes[0].privateEndpoints.serviceAttachment)"
+
+# 3. Reserve an IP and create a forwarding rule
+gcloud compute addresses create psc-vector-search-ip \
+  --project=PROJECT_ID --region=us-central1 --subnet=default
+
+gcloud compute forwarding-rules create psc-vector-search-fwd \
+  --project=PROJECT_ID --region=us-central1 \
+  --network=default \
+  --address=psc-vector-search-ip \
+  --target-service-attachment=SERVICE_ATTACHMENT \
+  --allow-psc-global-access
+```
+
+`query_psc.py` auto-discovers the PSC IP by looking up forwarding rules targeting the endpoint's service attachment.
+
 ### Interactive Mode
 
 ```bash
@@ -226,8 +322,13 @@ vertex-vector-metadata-26/
 ├── upload_docs.py             # Step 1: Upload docs to GCS
 ├── chunk_and_embed.py         # Step 2: Chunk, metadata, embed, write JSONL
 ├── create_index.py            # Step 3: Create Vector Search index
-├── deploy_index.py            # Step 4: Deploy index to endpoint
-├── query.py                   # Step 5: Semantic search with metadata filters
+├── deploy_index.py            # Step 4a: Deploy index to public endpoint
+├── deploy_index_psc.py        # Step 4b: Deploy index to PSC endpoint
+├── query.py                   # Step 5a: Query via public endpoint
+├── query_psc.py               # Step 5b: Query via PSC (incl. gRPC metadata workaround)
+├── tests/
+│   ├── test_query.py          # 25 tests for query.py
+│   └── test_query_psc.py      # 13 tests for query_psc.py
 ├── Makefile                   # Pipeline targets
 ├── pyproject.toml             # Dependencies (uv)
 ├── data/documents/            # Sample synthetic tech docs
