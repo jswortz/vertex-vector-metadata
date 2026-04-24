@@ -1,0 +1,452 @@
+warning: The `tool.uv.dev-dependencies` field (used in `pyproject.toml`) is deprecated and will be removed in a future release; use `dependency-groups.dev` instead
+/home/admin_jwortz_altostrat_com/vertex-vector-metadata-26/.venv/lib/python3.13/site-packages/vertexai/_model_garden/_model_garden_models.py:278: UserWarning: This feature is deprecated as of June 24, 2025 and will be removed on June 24, 2026. For details, see https://cloud.google.com/vertex-ai/generative-ai/docs/deprecations/genai-vertexai-sdk.
+  warning_logs.show_deprecation_warning()
+======================================================================
+Step 5: Query Vector Search with Metadata Filters
+======================================================================
+
+Loading chunk lookup table...
+Loaded 18 chunks
+
+Connecting to endpoint...
+Endpoint: projects/679926387543/locations/us-central1/indexEndpoints/7951643902820220928
+
+######################################################################
+# DEMO 1: Pure Semantic Search
+######################################################################
+
+======================================================================
+Query: "How do I authenticate with OAuth?"
+Mode: Pure Semantic (no filters)
+======================================================================
+
+--- Result 1 (score: 0.6687) ---
+  Chunk ID:    acme_auth_api_chunk_0
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    ACME Auth Service, OAuth 2.0, JWT, API Key, client_id, client_secret, ACME Developer Console
+  Chunk Index: 0
+  Summary:     The ACME Auth Service API provides secure authentication and authorization using OAuth 2.0, JWT-based tokens, and API keys.
+  Text preview:
+    # ACME Auth Service API Reference
+
+## Overview
+
+The ACME Auth Service provides secure authentication and authorization for all ACME platform services. It supports OAuth 2.0, JWT-based tokens, and API ...
+
+--- Result 2 (score: 0.5968) ---
+  Chunk ID:    acme_auth_api_chunk_1
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    JWT tokens, API Keys, Rate Limits, Access tokens, Refresh tokens, ACME Auth, acme_sdk
+  Chunk Index: 1
+  Summary:     This document outlines authentication methods using JWT tokens and API keys, along with rate limits for various endpoints.
+  Text preview:
+    ### JWT Tokens
+
+After successful authentication, the service issues JWT tokens with configurable expiration. Access tokens expire after 1 hour by default. Refresh tokens expire after 30 days.
+
+Token c...
+
+--- Result 3 (score: 0.5843) ---
+  Chunk ID:    acme_auth_api_chunk_2
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    API, HTTP 429, Retry-After header, Error Codes, access token, org_id, Webhook Events
+  Chunk Index: 2
+  Summary:     This document chunk describes API rate limiting behavior, error codes, multi-tenant isolation using organization-scoped tokens, and webhook events.
+  Text preview:
+    When rate limited, the API returns HTTP 429 with a `Retry-After` header indicating seconds until the next allowed request.
+
+## Error Codes
+
+| Code | Name | Description |
+|------|------|-------------|
+...
+
+--- Result 4 (score: 0.5766) ---
+  Chunk ID:    acme_auth_api_chunk_3
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    Webhook events, Auth Service, auth.login.success, auth.login.failed, auth.token.revoked, auth.key.rotated, auth.mfa.enrolled, Developer Console
+  Chunk Index: 3
+  Summary:     The Auth Service emits webhook events for security-relevant actions such as successful and failed logins, token revocation, API key rotation, and MFA enrollment, which can be configured in the Developer Console.
+  Text preview:
+    ## Webhook Events
+
+The Auth Service emits webhook events for security-relevant actions:
+- `auth.login.success` — Successful user login
+- `auth.login.failed` — Failed login attempt
+- `auth.token.revoke...
+
+--- Result 5 (score: 0.5682) ---
+  Chunk ID:    acme_sdk_quickstart_chunk_0
+  Source:      acme_sdk_quickstart.md
+  Doc Title:   ACME Python SDK Quickstart
+  Category:    guide
+  Entities:    ACME Python SDK, API, Python, pip, AcmeClient, API key, OAuth, httpx
+  Chunk Index: 0
+  Summary:     This quickstart guides you through installing the ACME Python SDK, setting up the client, and making your first API calls, including authentication methods using API keys or OAuth.
+  Text preview:
+    # ACME Python SDK Quickstart
+
+## Overview
+
+The ACME Python SDK provides a convenient interface to all ACME platform services. This quickstart walks you through installation, client setup, and your fir...
+
+######################################################################
+# DEMO 2: Semantic + Category Filter (api-reference only)
+######################################################################
+
+======================================================================
+Query: "How do I authenticate with OAuth?"
+Mode: Semantic + Token Filter (category=api-reference)
+======================================================================
+
+--- Result 1 (score: 0.6687) ---
+  Chunk ID:    acme_auth_api_chunk_0
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    ACME Auth Service, OAuth 2.0, JWT, API Key, client_id, client_secret, ACME Developer Console
+  Chunk Index: 0
+  Summary:     The ACME Auth Service API provides secure authentication and authorization using OAuth 2.0, JWT-based tokens, and API keys.
+  Text preview:
+    # ACME Auth Service API Reference
+
+## Overview
+
+The ACME Auth Service provides secure authentication and authorization for all ACME platform services. It supports OAuth 2.0, JWT-based tokens, and API ...
+
+--- Result 2 (score: 0.5968) ---
+  Chunk ID:    acme_auth_api_chunk_1
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    JWT tokens, API Keys, Rate Limits, Access tokens, Refresh tokens, ACME Auth, acme_sdk
+  Chunk Index: 1
+  Summary:     This document outlines authentication methods using JWT tokens and API keys, along with rate limits for various endpoints.
+  Text preview:
+    ### JWT Tokens
+
+After successful authentication, the service issues JWT tokens with configurable expiration. Access tokens expire after 1 hour by default. Refresh tokens expire after 30 days.
+
+Token c...
+
+--- Result 3 (score: 0.5843) ---
+  Chunk ID:    acme_auth_api_chunk_2
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    API, HTTP 429, Retry-After header, Error Codes, access token, org_id, Webhook Events
+  Chunk Index: 2
+  Summary:     This document chunk describes API rate limiting behavior, error codes, multi-tenant isolation using organization-scoped tokens, and webhook events.
+  Text preview:
+    When rate limited, the API returns HTTP 429 with a `Retry-After` header indicating seconds until the next allowed request.
+
+## Error Codes
+
+| Code | Name | Description |
+|------|------|-------------|
+...
+
+--- Result 4 (score: 0.5766) ---
+  Chunk ID:    acme_auth_api_chunk_3
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    Webhook events, Auth Service, auth.login.success, auth.login.failed, auth.token.revoked, auth.key.rotated, auth.mfa.enrolled, Developer Console
+  Chunk Index: 3
+  Summary:     The Auth Service emits webhook events for security-relevant actions such as successful and failed logins, token revocation, API key rotation, and MFA enrollment, which can be configured in the Developer Console.
+  Text preview:
+    ## Webhook Events
+
+The Auth Service emits webhook events for security-relevant actions:
+- `auth.login.success` — Successful user login
+- `auth.login.failed` — Failed login attempt
+- `auth.token.revoke...
+
+######################################################################
+# DEMO 3: Semantic + Entity Filter (only chunks mentioning 'JWT')
+######################################################################
+
+======================================================================
+Query: "token expiration and refresh"
+Mode: Semantic + Token Filter (entity=JWT)
+======================================================================
+
+--- Result 1 (score: 0.6074) ---
+  Chunk ID:    acme_auth_api_chunk_0
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    ACME Auth Service, OAuth 2.0, JWT, API Key, client_id, client_secret, ACME Developer Console
+  Chunk Index: 0
+  Summary:     The ACME Auth Service API provides secure authentication and authorization using OAuth 2.0, JWT-based tokens, and API keys.
+  Text preview:
+    # ACME Auth Service API Reference
+
+## Overview
+
+The ACME Auth Service provides secure authentication and authorization for all ACME platform services. It supports OAuth 2.0, JWT-based tokens, and API ...
+
+######################################################################
+# DEMO 4: Semantic + Source File Filter
+######################################################################
+
+======================================================================
+Query: "error handling and debugging"
+Mode: Semantic + Token Filter (source_file=acme_troubleshooting.md)
+======================================================================
+
+--- Result 1 (score: 0.6099) ---
+  Chunk ID:    acme_troubleshooting_chunk_1
+  Source:      acme_troubleshooting.md
+  Doc Title:   ACME Platform Troubleshooting Guide
+  Category:    troubleshooting
+  Entities:    HTTP 429, Rate Limited, Retry-After, exponential backoff, HTTP 403, Forbidden, API key, HTTP 500
+  Chunk Index: 1
+  Summary:     This document chunk provides troubleshooting information for HTTP 429 (Rate Limited), HTTP 403 (Forbidden), and HTTP 500 (Internal Server Error) errors, including causes and resolutions.
+  Text preview:
+    ### HTTP 429 — Rate Limited
+
+**Cause**: Too many requests in the current time window.
+
+**Resolution**:
+1. Check the `Retry-After` response header for wait time
+2. Implement exponential backoff in your...
+
+--- Result 2 (score: 0.5993) ---
+  Chunk ID:    acme_troubleshooting_chunk_0
+  Source:      acme_troubleshooting.md
+  Doc Title:   ACME Platform Troubleshooting Guide
+  Category:    troubleshooting
+  Entities:    ACME Platform, API key, OAuth, access token, Authorization header, service accounts, HTTP 401, HTTP 429
+  Chunk Index: 0
+  Summary:     This guide provides troubleshooting steps for common issues encountered when using the ACME platform, including authentication errors and rate limiting.
+  Text preview:
+    # ACME Platform Troubleshooting Guide
+
+## Overview
+
+This guide covers common issues encountered when using the ACME platform, including error diagnosis, performance troubleshooting, and recovery proce...
+
+--- Result 3 (score: 0.5881) ---
+  Chunk ID:    acme_troubleshooting_chunk_2
+  Source:      acme_troubleshooting.md
+  Doc Title:   ACME Platform Troubleshooting Guide
+  Category:    troubleshooting
+  Entities:    HTTP 500, Internal Server Error, ACME Status Page, X-Request-Id, API, API Responses
+  Chunk Index: 2
+  Summary:     The HTTP 500 Internal Server Error indicates an unexpected server-side error, which can be resolved by checking the ACME status page, retrying the request, capturing the X-Request-Id, or reviewing the request payload.
+  Text preview:
+    ### HTTP 500 — Internal Server Error
+
+**Cause**: Unexpected server-side error.
+
+**Resolution**:
+1. Check the [ACME Status Page](https://status.acme.dev) for ongoing incidents
+2. Retry the request — tr...
+
+--- Result 4 (score: 0.5627) ---
+  Chunk ID:    acme_troubleshooting_chunk_4
+  Source:      acme_troubleshooting.md
+  Doc Title:   ACME Platform Troubleshooting Guide
+  Category:    troubleshooting
+  Entities:    ACME support, Request ID, X-Request-Id, SDK version, OAuth flow, Rate Limit, Refresh Token
+  Chunk Index: 4
+  Summary:     This document provides a debugging checklist for reporting issues to ACME support and recovery procedures for token expiration and rate limit exhaustion.
+  Text preview:
+    ## Debugging Checklist
+
+When reporting issues to ACME support, include:
+
+1. **Request ID**: Found in the `X-Request-Id` response header
+2. **Timestamp**: When the error occurred (UTC)
+3. **SDK version...
+
+--- Result 5 (score: 0.5425) ---
+  Chunk ID:    acme_troubleshooting_chunk_3
+  Source:      acme_troubleshooting.md
+  Doc Title:   ACME Platform Troubleshooting Guide
+  Category:    troubleshooting
+  Entities:    API, SDK, ACME_BASE_URL, pagination, batch API, async client, rate limits
+  Chunk Index: 3
+  Summary:     This section provides guidance on troubleshooting performance issues such as slow API responses and high latency in batch operations, including checking region, connection pooling, payload size, pagination, and using the async client.
+  Text preview:
+    ## Performance Issues
+
+### Slow API Responses
+
+If API calls are consistently slow:
+
+1. **Check region**: Ensure you're hitting the nearest API endpoint. Use `ACME_BASE_URL` to specify a regional endpo...
+
+######################################################################
+# DEMO 5: Semantic + Numeric Filter (first 3 chunks only)
+######################################################################
+
+======================================================================
+Query: "getting started with the SDK"
+Mode: Semantic + Numeric Filter (chunk_index<=2)
+======================================================================
+
+--- Result 1 (score: 0.6664) ---
+  Chunk ID:    acme_sdk_quickstart_chunk_0
+  Source:      acme_sdk_quickstart.md
+  Doc Title:   ACME Python SDK Quickstart
+  Category:    guide
+  Entities:    ACME Python SDK, API, Python, pip, AcmeClient, API key, OAuth, httpx
+  Chunk Index: 0
+  Summary:     This quickstart guides you through installing the ACME Python SDK, setting up the client, and making your first API calls, including authentication methods using API keys or OAuth.
+  Text preview:
+    # ACME Python SDK Quickstart
+
+## Overview
+
+The ACME Python SDK provides a convenient interface to all ACME platform services. This quickstart walks you through installation, client setup, and your fir...
+
+--- Result 2 (score: 0.6388) ---
+  Chunk ID:    acme_sdk_quickstart_chunk_1
+  Source:      acme_sdk_quickstart.md
+  Doc Title:   ACME Python SDK Quickstart
+  Category:    guide
+  Entities:    Environment Variables, API Key, OAuth, API Base URL, Request Timeout, Resources, AsyncAcmeClient
+  Chunk Index: 1
+  Summary:     This section describes how to configure the SDK using environment variables and provides examples of making API calls to list and create resources, including asynchronous usage.
+  Text preview:
+    ### Environment Variables
+
+The SDK reads configuration from environment variables when explicit values are not provided:
+
+| Variable | Description |
+|----------|-------------|
+| `ACME_API_KEY` | API k...
+
+--- Result 3 (score: 0.6216) ---
+  Chunk ID:    acme_sdk_quickstart_chunk_2
+  Source:      acme_sdk_quickstart.md
+  Doc Title:   ACME Python SDK Quickstart
+  Category:    guide
+  Entities:    AsyncAcmeClient, asyncio, AuthenticationError, RateLimitError, NotFoundError, Pagination, Error Handling
+  Chunk Index: 2
+  Summary:     This document chunk provides guidance on asynchronous usage, error handling, and pagination within the Acme SDK.
+  Text preview:
+    ### Async Usage
+
+```python
+import asyncio
+from acme_sdk import AsyncAcmeClient
+
+async def main():
+    client = AsyncAcmeClient(api_key="ak_live_xxxxxxxxxxxx")
+    resources = await client.resources.li...
+
+--- Result 4 (score: 0.5709) ---
+  Chunk ID:    acme_auth_api_chunk_0
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    ACME Auth Service, OAuth 2.0, JWT, API Key, client_id, client_secret, ACME Developer Console
+  Chunk Index: 0
+  Summary:     The ACME Auth Service API provides secure authentication and authorization using OAuth 2.0, JWT-based tokens, and API keys.
+  Text preview:
+    # ACME Auth Service API Reference
+
+## Overview
+
+The ACME Auth Service provides secure authentication and authorization for all ACME platform services. It supports OAuth 2.0, JWT-based tokens, and API ...
+
+--- Result 5 (score: 0.5609) ---
+  Chunk ID:    acme_auth_api_chunk_1
+  Source:      acme_auth_api.md
+  Doc Title:   ACME Auth Service API Reference
+  Category:    api-reference
+  Entities:    JWT tokens, API Keys, Rate Limits, Access tokens, Refresh tokens, ACME Auth, acme_sdk
+  Chunk Index: 1
+  Summary:     This document outlines authentication methods using JWT tokens and API keys, along with rate limits for various endpoints.
+  Text preview:
+    ### JWT Tokens
+
+After successful authentication, the service issues JWT tokens with configurable expiration. Access tokens expire after 1 hour by default. Refresh tokens expire after 30 days.
+
+Token c...
+
+######################################################################
+# DEMO 6: Semantic + Combined Filters (troubleshooting, early chunks)
+######################################################################
+
+======================================================================
+Query: "rate limiting errors"
+Mode: Semantic + Combined Filters (category=troubleshooting, chunk_index<=3)
+======================================================================
+
+--- Result 1 (score: 0.6970) ---
+  Chunk ID:    acme_troubleshooting_chunk_1
+  Source:      acme_troubleshooting.md
+  Doc Title:   ACME Platform Troubleshooting Guide
+  Category:    troubleshooting
+  Entities:    HTTP 429, Rate Limited, Retry-After, exponential backoff, HTTP 403, Forbidden, API key, HTTP 500
+  Chunk Index: 1
+  Summary:     This document chunk provides troubleshooting information for HTTP 429 (Rate Limited), HTTP 403 (Forbidden), and HTTP 500 (Internal Server Error) errors, including causes and resolutions.
+  Text preview:
+    ### HTTP 429 — Rate Limited
+
+**Cause**: Too many requests in the current time window.
+
+**Resolution**:
+1. Check the `Retry-After` response header for wait time
+2. Implement exponential backoff in your...
+
+--- Result 2 (score: 0.6710) ---
+  Chunk ID:    acme_troubleshooting_chunk_0
+  Source:      acme_troubleshooting.md
+  Doc Title:   ACME Platform Troubleshooting Guide
+  Category:    troubleshooting
+  Entities:    ACME Platform, API key, OAuth, access token, Authorization header, service accounts, HTTP 401, HTTP 429
+  Chunk Index: 0
+  Summary:     This guide provides troubleshooting steps for common issues encountered when using the ACME platform, including authentication errors and rate limiting.
+  Text preview:
+    # ACME Platform Troubleshooting Guide
+
+## Overview
+
+This guide covers common issues encountered when using the ACME platform, including error diagnosis, performance troubleshooting, and recovery proce...
+
+--- Result 3 (score: 0.6539) ---
+  Chunk ID:    acme_troubleshooting_chunk_2
+  Source:      acme_troubleshooting.md
+  Doc Title:   ACME Platform Troubleshooting Guide
+  Category:    troubleshooting
+  Entities:    HTTP 500, Internal Server Error, ACME Status Page, X-Request-Id, API, API Responses
+  Chunk Index: 2
+  Summary:     The HTTP 500 Internal Server Error indicates an unexpected server-side error, which can be resolved by checking the ACME status page, retrying the request, capturing the X-Request-Id, or reviewing the request payload.
+  Text preview:
+    ### HTTP 500 — Internal Server Error
+
+**Cause**: Unexpected server-side error.
+
+**Resolution**:
+1. Check the [ACME Status Page](https://status.acme.dev) for ongoing incidents
+2. Retry the request — tr...
+
+--- Result 4 (score: 0.6309) ---
+  Chunk ID:    acme_troubleshooting_chunk_3
+  Source:      acme_troubleshooting.md
+  Doc Title:   ACME Platform Troubleshooting Guide
+  Category:    troubleshooting
+  Entities:    API, SDK, ACME_BASE_URL, pagination, batch API, async client, rate limits
+  Chunk Index: 3
+  Summary:     This section provides guidance on troubleshooting performance issues such as slow API responses and high latency in batch operations, including checking region, connection pooling, payload size, pagination, and using the async client.
+  Text preview:
+    ## Performance Issues
+
+### Slow API Responses
+
+If API calls are consistently slow:
+
+1. **Check region**: Ensure you're hitting the nearest API endpoint. Use `ACME_BASE_URL` to specify a regional endpo...

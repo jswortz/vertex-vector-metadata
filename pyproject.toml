@@ -1,0 +1,16 @@
+[project]
+name = "vertex-vector-metadata"
+version = "0.1.0"
+description = "Vertex AI Vector Search with metadata filtering demo"
+requires-python = ">=3.11"
+dependencies = [
+    "google-cloud-aiplatform>=1.60",
+    "google-cloud-storage",
+    "vertexai",
+    "langchain-text-splitters",
+    "google-genai",
+    "paperbanana>=0.1.2",
+]
+
+[tool.uv]
+dev-dependencies = []

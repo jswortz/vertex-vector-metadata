@@ -1,0 +1,7 @@
+warning: The `tool.uv.dev-dependencies` field (used in `pyproject.toml`) is deprecated and will be removed in a future release; use `dependency-groups.dev` instead
+Uploaded: acme_auth_api.md -> gs://vertex-vector-metadata-demo/documents/acme_auth_api.md
+Uploaded: acme_billing_guide.md -> gs://vertex-vector-metadata-demo/documents/acme_billing_guide.md
+Uploaded: acme_sdk_quickstart.md -> gs://vertex-vector-metadata-demo/documents/acme_sdk_quickstart.md
+Uploaded: acme_troubleshooting.md -> gs://vertex-vector-metadata-demo/documents/acme_troubleshooting.md
+
+4 documents uploaded to gs://vertex-vector-metadata-demo/documents/

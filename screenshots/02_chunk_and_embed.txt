@@ -1,0 +1,78 @@
+warning: The `tool.uv.dev-dependencies` field (used in `pyproject.toml`) is deprecated and will be removed in a future release; use `dependency-groups.dev` instead
+/home/admin_jwortz_altostrat_com/vertex-vector-metadata-26/.venv/lib/python3.13/site-packages/vertexai/_model_garden/_model_garden_models.py:278: UserWarning: This feature is deprecated as of June 24, 2025 and will be removed on June 24, 2026. For details, see https://cloud.google.com/vertex-ai/generative-ai/docs/deprecations/genai-vertexai-sdk.
+  warning_logs.show_deprecation_warning()
+============================================================
+Step 2: Chunk, Extract Metadata, Embed
+============================================================
+
+--- Downloading documents from GCS ---
+Downloaded: acme_auth_api.md (3062 chars)
+Downloaded: acme_billing_guide.md (2944 chars)
+Downloaded: acme_sdk_quickstart.md (3185 chars)
+Downloaded: acme_troubleshooting.md (4317 chars)
+
+--- Chunking documents ---
+
+Chunked 4 documents into 18 chunks
+
+--- Extracting metadata with Gemini ---
+  Extracted metadata for 5/18 chunks
+  Extracted metadata for 10/18 chunks
+  Extracted metadata for 15/18 chunks
+Metadata extraction complete for 18 chunks
+
+--- Generating embeddings ---
+  Embedded 18/18 chunks
+Embedding complete: 18 chunks, dim=768
+
+--- Uploading results to GCS ---
+Uploaded JSONL (18 records) to gs://vertex-vector-metadata-demo/embeddings/embeddings.json
+Uploaded chunk lookup to gs://vertex-vector-metadata-demo/chunks/chunk_lookup.json
+
+--- Sample record ---
+{
+  "id": "acme_auth_api_chunk_0",
+  "restricts": [
+    {
+      "namespace": "source_file",
+      "allow": [
+        "acme_auth_api.md"
+      ]
+    },
+    {
+      "namespace": "category",
+      "allow": [
+        "api-reference"
+      ]
+    },
+    {
+      "namespace": "entity",
+      "allow": [
+        "ACME Auth Service",
+        "OAuth 2.0",
+        "JWT",
+        "API Key",
+        "client_id",
+        "client_secret",
+        "ACME Developer Console"
+      ]
+    }
+  ],
+  "numeric_restricts": [
+    {
+      "namespace": "chunk_index",
+      "value_int": 0
+    },
+    {
+      "namespace": "char_offset",
+      "value_int": 0
+    },
+    {
+      "namespace": "total_chunks",
+      "value_int": 4
+    }
+  ],
+  "embedding": "[768 dimensions]"
+}
+
+Done! 18 chunks ready for indexing.
