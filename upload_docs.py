@@ -2,8 +2,10 @@
 
 import glob
 import os
+
 from google.cloud import storage
-from config import PROJECT_ID, BUCKET, GCS_DOCUMENTS_PREFIX
+
+from config import BUCKET, GCS_DOCUMENTS_PREFIX, PROJECT_ID
 
 
 def ensure_bucket(client: storage.Client, bucket_name: str) -> storage.Bucket:

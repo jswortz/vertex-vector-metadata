@@ -1,25 +1,25 @@
 """Step 4: Create an endpoint and deploy the index to it."""
 
 from google.cloud import aiplatform
+
 from config import (
-    PROJECT_ID, REGION,
-    INDEX_DISPLAY_NAME, ENDPOINT_DISPLAY_NAME, DEPLOYED_INDEX_ID,
+    DEPLOYED_INDEX_ID,
+    ENDPOINT_DISPLAY_NAME,
+    INDEX_DISPLAY_NAME,
+    PROJECT_ID,
+    REGION,
 )
 
 
 def get_index() -> aiplatform.MatchingEngineIndex:
-    indexes = aiplatform.MatchingEngineIndex.list(
-        filter=f'display_name="{INDEX_DISPLAY_NAME}"'
-    )
+    indexes = aiplatform.MatchingEngineIndex.list(filter=f'display_name="{INDEX_DISPLAY_NAME}"')
     if not indexes:
         raise RuntimeError(f"No index found with name '{INDEX_DISPLAY_NAME}'. Run create_index.py first.")
     return indexes[0]
 
 
 def get_or_create_endpoint() -> aiplatform.MatchingEngineIndexEndpoint:
-    existing = aiplatform.MatchingEngineIndexEndpoint.list(
-        filter=f'display_name="{ENDPOINT_DISPLAY_NAME}"'
-    )
+    existing = aiplatform.MatchingEngineIndexEndpoint.list(filter=f'display_name="{ENDPOINT_DISPLAY_NAME}"')
     if existing:
         print(f"Using existing endpoint: {existing[0].resource_name}")
         return existing[0]
@@ -58,7 +58,7 @@ def deploy_index():
         max_replica_count=1,
     )
 
-    print(f"\nDeployment complete!")
+    print("\nDeployment complete!")
     print(f"Endpoint: {endpoint.resource_name}")
     print(f"Public domain: {endpoint.public_endpoint_domain_name}")
     return endpoint

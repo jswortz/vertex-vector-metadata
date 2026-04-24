@@ -1,4 +1,4 @@
-.PHONY: upload embed index deploy query pipeline clean
+.PHONY: upload embed index deploy query pipeline clean test lint fmt
 
 upload:
 	uv run --no-project python upload_docs.py
@@ -20,3 +20,14 @@ pipeline: upload embed index deploy
 
 clean:
 	@echo "Use cleanup.py to tear down GCP resources"
+
+test:
+	uv run pytest -v
+
+lint:
+	uv run ruff check .
+	uv run ruff format --check .
+
+fmt:
+	uv run ruff format .
+	uv run ruff check --fix .

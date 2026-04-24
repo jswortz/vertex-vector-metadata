@@ -1,11 +1,14 @@
 """Step 3: Create a Vertex AI Vector Search index from JSONL in GCS."""
 
-import time
 from google.cloud import aiplatform
+
 from config import (
-    PROJECT_ID, REGION, BUCKET,
-    GCS_EMBEDDINGS_PREFIX, EMBEDDING_DIMENSIONS,
+    BUCKET,
+    EMBEDDING_DIMENSIONS,
+    GCS_EMBEDDINGS_PREFIX,
     INDEX_DISPLAY_NAME,
+    PROJECT_ID,
+    REGION,
 )
 
 
@@ -13,9 +16,7 @@ def create_index():
     aiplatform.init(project=PROJECT_ID, location=REGION)
 
     # Check for existing index with same name
-    existing = aiplatform.MatchingEngineIndex.list(
-        filter=f'display_name="{INDEX_DISPLAY_NAME}"'
-    )
+    existing = aiplatform.MatchingEngineIndex.list(filter=f'display_name="{INDEX_DISPLAY_NAME}"')
     if existing:
         print(f"Index already exists: {existing[0].resource_name}")
         print("Delete it first or use a different INDEX_DISPLAY_NAME in config.py")

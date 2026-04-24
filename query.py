@@ -2,17 +2,23 @@
 
 import json
 import sys
+
+import vertexai
 from google.cloud import aiplatform, storage
 from google.cloud.aiplatform.matching_engine.matching_engine_index_endpoint import (
     Namespace,
     NumericNamespace,
 )
-import vertexai
 from vertexai.language_models import TextEmbeddingInput, TextEmbeddingModel
+
 from config import (
-    PROJECT_ID, REGION, BUCKET,
+    BUCKET,
+    DEPLOYED_INDEX_ID,
+    EMBEDDING_MODEL,
+    ENDPOINT_DISPLAY_NAME,
     GCS_CHUNKS_PREFIX,
-    EMBEDDING_MODEL, ENDPOINT_DISPLAY_NAME, DEPLOYED_INDEX_ID,
+    PROJECT_ID,
+    REGION,
 )
 
 
@@ -24,9 +30,7 @@ def load_chunk_lookup() -> dict:
 
 
 def get_endpoint() -> aiplatform.MatchingEngineIndexEndpoint:
-    endpoints = aiplatform.MatchingEngineIndexEndpoint.list(
-        filter=f'display_name="{ENDPOINT_DISPLAY_NAME}"'
-    )
+    endpoints = aiplatform.MatchingEngineIndexEndpoint.list(filter=f'display_name="{ENDPOINT_DISPLAY_NAME}"')
     if not endpoints:
         raise RuntimeError(f"No endpoint found with name '{ENDPOINT_DISPLAY_NAME}'. Run deploy_index.py first.")
     return aiplatform.MatchingEngineIndexEndpoint(endpoints[0].resource_name)
@@ -41,7 +45,7 @@ def embed_query(text: str) -> list[float]:
 
 def print_results(results, chunk_lookup: dict, query_text: str, mode: str):
     print(f"\n{'=' * 70}")
-    print(f"Query: \"{query_text}\"")
+    print(f'Query: "{query_text}"')
     print(f"Mode: {mode}")
     print(f"{'=' * 70}")
 
@@ -62,7 +66,7 @@ def print_results(results, chunk_lookup: dict, query_text: str, mode: str):
         print(f"  Entities:    {', '.join(chunk_data.get('entities', []))}")
         print(f"  Chunk Index: {chunk_data.get('chunk_index', 'N/A')}")
         print(f"  Summary:     {chunk_data.get('summary', 'N/A')}")
-        print(f"  Text preview:")
+        print("  Text preview:")
         text = chunk_data.get("text", "N/A")
         print(f"    {text[:200]}...")
 
@@ -78,8 +82,9 @@ def query_pure_semantic(endpoint, query_text: str, chunk_lookup: dict):
     print_results(results, chunk_lookup, query_text, "Pure Semantic (no filters)")
 
 
-def query_with_token_filter(endpoint, query_text: str, chunk_lookup: dict,
-                            category: str = None, source_file: str = None, entity: str = None):
+def query_with_token_filter(
+    endpoint, query_text: str, chunk_lookup: dict, category: str = None, source_file: str = None, entity: str = None
+):
     """Mode 2: Semantic search + token-based metadata filter."""
     query_embedding = embed_query(query_text)
 
@@ -101,21 +106,17 @@ def query_with_token_filter(endpoint, query_text: str, chunk_lookup: dict,
         num_neighbors=5,
         filter=filters,
     )
-    print_results(results, chunk_lookup, query_text,
-                  f"Semantic + Token Filter ({', '.join(filter_desc)})")
+    print_results(results, chunk_lookup, query_text, f"Semantic + Token Filter ({', '.join(filter_desc)})")
 
 
-def query_with_numeric_filter(endpoint, query_text: str, chunk_lookup: dict,
-                              max_chunk_index: int = None):
+def query_with_numeric_filter(endpoint, query_text: str, chunk_lookup: dict, max_chunk_index: int = None):
     """Mode 3: Semantic search + numeric metadata filter."""
     query_embedding = embed_query(query_text)
 
     numeric_filters = []
     filter_desc = []
     if max_chunk_index is not None:
-        numeric_filters.append(
-            NumericNamespace(name="chunk_index", value_int=max_chunk_index, op="LESS_EQUAL")
-        )
+        numeric_filters.append(NumericNamespace(name="chunk_index", value_int=max_chunk_index, op="LESS_EQUAL"))
         filter_desc.append(f"chunk_index<={max_chunk_index}")
 
     results = endpoint.find_neighbors(
@@ -124,12 +125,10 @@ def query_with_numeric_filter(endpoint, query_text: str, chunk_lookup: dict,
         num_neighbors=5,
         numeric_filter=numeric_filters,
     )
-    print_results(results, chunk_lookup, query_text,
-                  f"Semantic + Numeric Filter ({', '.join(filter_desc)})")
+    print_results(results, chunk_lookup, query_text, f"Semantic + Numeric Filter ({', '.join(filter_desc)})")
 
 
-def query_combined(endpoint, query_text: str, chunk_lookup: dict,
-                   category: str = None, max_chunk_index: int = None):
+def query_combined(endpoint, query_text: str, chunk_lookup: dict, category: str = None, max_chunk_index: int = None):
     """Mode 4: Semantic search + both token and numeric filters."""
     query_embedding = embed_query(query_text)
 
@@ -141,9 +140,7 @@ def query_combined(endpoint, query_text: str, chunk_lookup: dict,
         filters.append(Namespace("category", allow_tokens=[category]))
         filter_desc.append(f"category={category}")
     if max_chunk_index is not None:
-        numeric_filters.append(
-            NumericNamespace(name="chunk_index", value_int=max_chunk_index, op="LESS_EQUAL")
-        )
+        numeric_filters.append(NumericNamespace(name="chunk_index", value_int=max_chunk_index, op="LESS_EQUAL"))
         filter_desc.append(f"chunk_index<={max_chunk_index}")
 
     results = endpoint.find_neighbors(
@@ -153,8 +150,7 @@ def query_combined(endpoint, query_text: str, chunk_lookup: dict,
         filter=filters if filters else None,
         numeric_filter=numeric_filters if numeric_filters else None,
     )
-    print_results(results, chunk_lookup, query_text,
-                  f"Semantic + Combined Filters ({', '.join(filter_desc)})")
+    print_results(results, chunk_lookup, query_text, f"Semantic + Combined Filters ({', '.join(filter_desc)})")
 
 
 def query_return_metadata(endpoint, query_text: str):
@@ -173,8 +169,8 @@ def query_return_metadata(endpoint, query_text: str):
     )
 
     print(f"\n{'=' * 70}")
-    print(f"Query: \"{query_text}\"")
-    print(f"Mode: SDK Metadata Retrieval (return_full_datapoint=True)")
+    print(f'Query: "{query_text}"')
+    print("Mode: SDK Metadata Retrieval (return_full_datapoint=True)")
     print(f"{'=' * 70}")
 
     for i, neighbor in enumerate(results[0]):
@@ -204,7 +200,9 @@ def run_demo_queries(endpoint, chunk_lookup: dict):
     print("# DEMO 2: Semantic + Category Filter (api-reference only)")
     print("#" * 70)
     query_with_token_filter(
-        endpoint, "How do I authenticate with OAuth?", chunk_lookup,
+        endpoint,
+        "How do I authenticate with OAuth?",
+        chunk_lookup,
         category="api-reference",
     )
 
@@ -212,7 +210,9 @@ def run_demo_queries(endpoint, chunk_lookup: dict):
     print("# DEMO 3: Semantic + Entity Filter (only chunks mentioning 'JWT')")
     print("#" * 70)
     query_with_token_filter(
-        endpoint, "token expiration and refresh", chunk_lookup,
+        endpoint,
+        "token expiration and refresh",
+        chunk_lookup,
         entity="JWT",
     )
 
@@ -220,7 +220,9 @@ def run_demo_queries(endpoint, chunk_lookup: dict):
     print("# DEMO 4: Semantic + Source File Filter")
     print("#" * 70)
     query_with_token_filter(
-        endpoint, "error handling and debugging", chunk_lookup,
+        endpoint,
+        "error handling and debugging",
+        chunk_lookup,
         source_file="acme_troubleshooting.md",
     )
 
@@ -228,7 +230,9 @@ def run_demo_queries(endpoint, chunk_lookup: dict):
     print("# DEMO 5: Semantic + Numeric Filter (first 3 chunks only)")
     print("#" * 70)
     query_with_numeric_filter(
-        endpoint, "getting started with the SDK", chunk_lookup,
+        endpoint,
+        "getting started with the SDK",
+        chunk_lookup,
         max_chunk_index=2,
     )
 
@@ -236,7 +240,9 @@ def run_demo_queries(endpoint, chunk_lookup: dict):
     print("# DEMO 6: Semantic + Combined Filters (troubleshooting, early chunks)")
     print("#" * 70)
     query_combined(
-        endpoint, "rate limiting errors", chunk_lookup,
+        endpoint,
+        "rate limiting errors",
+        chunk_lookup,
         category="troubleshooting",
         max_chunk_index=3,
     )

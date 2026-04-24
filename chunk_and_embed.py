@@ -2,18 +2,26 @@
 
 import json
 import re
-import time
-from google.cloud import storage
-from google import genai
-from google.genai.types import GenerateContentConfig
+
 import vertexai
-from vertexai.language_models import TextEmbeddingInput, TextEmbeddingModel
+from google import genai
+from google.cloud import storage
+from google.genai.types import GenerateContentConfig
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from vertexai.language_models import TextEmbeddingInput, TextEmbeddingModel
+
 from config import (
-    PROJECT_ID, REGION, BUCKET,
-    GCS_DOCUMENTS_PREFIX, GCS_EMBEDDINGS_PREFIX, GCS_CHUNKS_PREFIX,
-    EMBEDDING_MODEL, EMBEDDING_BATCH_SIZE,
-    CHUNK_SIZE, CHUNK_OVERLAP, GEMINI_MODEL,
+    BUCKET,
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
+    EMBEDDING_BATCH_SIZE,
+    EMBEDDING_MODEL,
+    GCS_CHUNKS_PREFIX,
+    GCS_DOCUMENTS_PREFIX,
+    GCS_EMBEDDINGS_PREFIX,
+    GEMINI_MODEL,
+    PROJECT_ID,
+    REGION,
 )
 
 METADATA_PROMPT = """Extract metadata from this document chunk as JSON with exactly these fields:
@@ -61,15 +69,17 @@ def chunk_documents(docs: list[dict]) -> list[dict]:
         )
         for i, split in enumerate(splits):
             chunk_id = f"{doc['filename'].replace('.md', '')}_chunk_{i}"
-            chunks.append({
-                "id": chunk_id,
-                "text": split.page_content,
-                "source_file": doc["filename"],
-                "doc_title": title,
-                "chunk_index": i,
-                "char_offset": split.metadata.get("start_index", 0),
-                "total_chunks": len(splits),
-            })
+            chunks.append(
+                {
+                    "id": chunk_id,
+                    "text": split.page_content,
+                    "source_file": doc["filename"],
+                    "doc_title": title,
+                    "chunk_index": i,
+                    "char_offset": split.metadata.get("start_index", 0),
+                    "total_chunks": len(splits),
+                }
+            )
     print(f"\nChunked {len(docs)} documents into {len(chunks)} chunks")
     return chunks
 
@@ -106,11 +116,8 @@ def generate_embeddings(chunks: list[dict]) -> list[dict]:
     model = TextEmbeddingModel.from_pretrained(EMBEDDING_MODEL)
 
     for batch_start in range(0, len(chunks), EMBEDDING_BATCH_SIZE):
-        batch = chunks[batch_start:batch_start + EMBEDDING_BATCH_SIZE]
-        inputs = [
-            TextEmbeddingInput(text=c["text"], task_type="RETRIEVAL_DOCUMENT")
-            for c in batch
-        ]
+        batch = chunks[batch_start : batch_start + EMBEDDING_BATCH_SIZE]
+        inputs = [TextEmbeddingInput(text=c["text"], task_type="RETRIEVAL_DOCUMENT") for c in batch]
         embeddings = model.get_embeddings(inputs)
         for chunk, emb in zip(batch, embeddings):
             chunk["embedding"] = emb.values
